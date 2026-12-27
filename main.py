@@ -7,6 +7,7 @@ when that variable is set, for local testing). Standard library only.
 
 import os
 import re
+import sys
 import tempfile
 from pathlib import Path
 
@@ -15,7 +16,7 @@ MAX_CHARS = 140
 _LINK_OR_HANDLE = re.compile(r"https?://|www\.|@\w")
 
 LINE = (
-    "It's my cat's name plus our anniversary - "
+    "It's my cat's name plus our anniversary — "
     "I just can't remember which cat I was dating in 2019."
 )
 
@@ -57,8 +58,16 @@ def write_atomically(path: Path, text: str) -> None:
         raise
 
 
-def main() -> None:
-    write_atomically(output_path(), validate(LINE))
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    line = validate(LINE)
+    if args == ["--check"]:
+        # Local dry run: show the line and its gate headroom, write nothing.
+        print(f"{len(line)}/{MAX_CHARS} chars: {line}")
+        return
+    if args:
+        raise SystemExit(f"usage: main.py [--check]  (got {args!r})")
+    write_atomically(output_path(), line)
 
 
 if __name__ == "__main__":
